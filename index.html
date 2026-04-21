@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Divide & Conquer — Visual Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1a1a26;
+  --border: #2a2a3a;
+  --accent: #6c63ff;
+  --accent2: #ff6584;
+  --accent3: #43e97b;
+  --accent4: #f7971e;
+  --text: #e8e8f0;
+  --muted: #6b6b85;
+  --divide: #ff6584;
+  --conquer: #6c63ff;
+  --combine: #43e97b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* GRID BACKGROUND */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrapper { position: relative; z-index: 1; }
+
+/* HEADER */
+header {
+  padding: 28px 40px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,10,15,0.8);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+}
+.logo-text {
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text);
+}
+.logo-sub {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.header-badges {
+  display: flex;
+  gap: 8px;
+}
+.badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border: 1px solid;
+}
+.badge-divide { color: var(--divide); border-color: rgba(255,101,132,0.3); background: rgba(255,101,132,0.08); }
+.badge-conquer { color: var(--conquer); border-color: rgba(108,99,255,0.3); background: rgba(108,99,255,0.08); }
+.badge-combine { color: var(--combine); border-color: rgba(67,233,123,0.3); background: rgba(67,233,123,0.08); }
+
+/* ALGO TABS */
+.algo-nav {
+  display: flex;
+  gap: 0;
+  padding: 24px 40px 0;
+  border-bottom: 1px solid var(--border);
+}
+.algo-tab {
+  padding: 10px 24px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  position: relative;
+}
+.algo-tab:hover { color: var(--text); }
+.algo-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+.algo-tab .tab-complexity {
+  font-size: 10px;
+  color: var(--accent3);
+  margin-left: 6px;
+  font-weight: 400;
+}
+
+/* MAIN LAYOUT */
+.main {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 0;
+  min-height: calc(100vh - 130px);
+}
+
+/* VIZ PANEL */
+.viz-panel {
+  padding: 28px 40px;
+  border-right: 1px solid var(--border);
+}
+
+/* CONTROLS */
+.controls-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ctrl-label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+input[type=range] {
+  -webkit-appearance: none;
+  width: 90px;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  outline: none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.ctrl-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  color: var(--accent);
+  min-width: 24px;
+}
+.btn {
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  border: 1px solid;
+}
+.btn-primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.btn-primary:hover { background: #7d75ff; transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger {
+  background: transparent;
+  color: var(--accent2);
+  border-color: rgba(255,101,132,0.3);
+}
+.btn-danger:hover { background: rgba(255,101,132,0.1); }
+
+/* ARRAY VISUALIZATION */
+.array-section {
+  margin-bottom: 20px;
+}
+.section-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.array-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  min-height: 120px;
+  position: relative;
+  overflow: hidden;
+}
+.bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  min-width: 8px;
+  cursor: pointer;
+}
+.bar::after {
+  content: attr(data-val);
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.bar-default { background: linear-gradient(180deg, #3a3a5c, #2a2a42); }
+.bar-divide { background: linear-gradient(180deg, var(--divide), #cc4466); box-shadow: 0 0 10px rgba(255,101,132,0.4); }
+.bar-conquer { background: linear-gradient(180deg, var(--conquer), #4a42cc); box-shadow: 0 0 10px rgba(108,99,255,0.4); }
+.bar-combine { background: linear-gradient(180deg, var(--combine), #22aa55); box-shadow: 0 0 10px rgba(67,233,123,0.4); }
+.bar-sorted { background: linear-gradient(180deg, var(--combine), #22aa55); opacity: 0.7; }
+.bar-pivot { background: linear-gradient(180deg, var(--accent4), #cc7700); box-shadow: 0 0 12px rgba(247,151,30,0.5); }
+.bar-found { background: linear-gradient(180deg, var(--combine), #22aa55); box-shadow: 0 0 16px rgba(67,233,123,0.7); animation: pulse 0.6s ease-in-out 3; }
+.bar-searching { background: linear-gradient(180deg, var(--accent4), #cc7700); }
+.bar-eliminated { background: linear-gradient(180deg, #2a2a2a, #1a1a1a); opacity: 0.3; }
+
+@keyframes pulse {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.1); }
+}
+
+/* VALUE LABELS ROW */
+.array-values {
+  display: flex;
+  gap: 3px;
+  padding: 22px 20px 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+.val-cell {
+  flex: 1;
+  text-align: center;
+  min-width: 8px;
+  transition: color 0.2s;
+}
+
+/* PHASE INDICATOR */
+.phase-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+.phase-tag {
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border: 1px solid transparent;
+  transition: all 0.3s;
+  opacity: 0.4;
+}
+.phase-tag.active { opacity: 1; }
+.phase-tag.phase-divide { color: var(--divide); border-color: rgba(255,101,132,0.4); background: rgba(255,101,132,0.1); }
+.phase-tag.phase-conquer { color: var(--conquer); border-color: rgba(108,99,255,0.4); background: rgba(108,99,255,0.1); }
+.phase-tag.phase-combine { color: var(--combine); border-color: rgba(67,233,123,0.4); background: rgba(67,233,123,0.1); }
+.step-msg {
+  font-size: 13px;
+  color: var(--text);
+  flex: 1;
+}
+
+/* RECURSION TREE */
+.tree-section {
+  margin-top: 24px;
+}
+#treeCanvas {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: block;
+}
+
+/* SIDEBAR */
+.sidebar {
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+  max-height: calc(100vh - 130px);
+}
+
+/* STATS */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.stat-name {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.stat-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+.stat-val.accent { color: var(--accent); }
+.stat-val.accent2 { color: var(--accent2); }
+.stat-val.accent3 { color: var(--accent3); }
+.stat-val.accent4 { color: var(--accent4); }
+
+/* COMPLEXITY INFO */
+.complexity-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.complexity-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.complexity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.complexity-row:last-child { border-bottom: none; }
+.complexity-case { color: var(--muted); }
+.complexity-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+}
+.best { color: var(--combine); }
+.avg { color: var(--accent); }
+.worst { color: var(--accent2); }
+
+/* STEPS LOG */
+.steps-log {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  flex: 1;
+}
+.steps-log-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.steps-log-body {
+  padding: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.steps-log-body::-webkit-scrollbar { width: 4px; }
+.steps-log-body::-webkit-scrollbar-track { background: transparent; }
+.steps-log-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+.log-entry {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  animation: slideIn 0.2s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.log-entry.log-divide { background: rgba(255,101,132,0.08); color: #ff8a9e; }
+.log-entry.log-conquer { background: rgba(108,99,255,0.08); color: #9d97ff; }
+.log-entry.log-combine { background: rgba(67,233,123,0.08); color: #5effa0; }
+.log-entry.log-info { background: rgba(255,255,255,0.04); color: var(--muted); }
+.log-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+.log-divide .log-dot { background: var(--divide); }
+.log-conquer .log-dot { background: var(--conquer); }
+.log-combine .log-dot { background: var(--combine); }
+.log-info .log-dot { background: var(--muted); }
+
+/* ALGO DESCRIPTION */
+.algo-desc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.algo-desc-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.algo-desc-text {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.algo-pseudo {
+  margin-top: 10px;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.pseudo-kw { color: var(--accent); }
+.pseudo-fn { color: var(--accent3); }
+.pseudo-cm { color: #444460; }
+
+/* PROGRESS BAR */
+.progress-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.progress-bar-bg {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.3s ease;
+  width: 0%;
+}
+
+/* SUBPROBLEM DEPTH TRACKER */
+.depth-track {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+.depth-title {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  font-family: 'Space Mono', monospace;
+}
+.depth-bars {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  height: 40px;
+}
+.depth-bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--border);
+  transition: all 0.4s ease;
+  position: relative;
+}
+.depth-bar.active { background: var(--accent); }
+.depth-bar-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 4px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* HIDDEN PANELS */
+.algo-panel { display: none; }
+.algo-panel.active { display: block; }
+
+/* TARGET INPUT for Binary Search */
+.target-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.target-input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  color: var(--text);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+  width: 80px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.target-input:focus { border-color: var(--accent); }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .main { grid-template-columns: 1fr; }
+  .sidebar { max-height: none; border-top: 1px solid var(--border); }
+  .viz-panel { padding: 20px; }
+  header { padding: 16px 20px; }
+  .algo-nav { padding: 0 20px; overflow-x: auto; }
+}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">D÷C</div>
+    <div>
+      <div class="logo-text">DIVIDE & CONQUER</div>
+      <div class="logo-sub">Visual Platform — Algorithm Analysis</div>
+    </div>
+  </div>
+  <div class="header-badges">
+    <span class="badge badge-divide">Divide</span>
+    <span class="badge badge-conquer">Conquer</span>
+    <span class="badge badge-combine">Combine</span>
+  </div>
+</header>
+
+<!-- ALGO TABS -->
+<div class="algo-nav">
+  <button class="algo-tab active" onclick="switchAlgo('merge')">
+    Merge Sort <span class="tab-complexity">O(n log n)</span>
+  </button>
+  <button class="algo-tab" onclick="switchAlgo('quick')">
+    Quick Sort <span class="tab-complexity">O(n log n) avg</span>
+  </button>
+  <button class="algo-tab" onclick="switchAlgo('binary')">
+    Binary Search <span class="tab-complexity">O(log n)</span>
+  </button>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- VIZ PANEL -->
+  <div class="viz-panel">
+
+    <!-- MERGE SORT PANEL -->
+    <div class="algo-panel active" id="panel-merge">
+      <div class="controls-row">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Size</span>
+          <input type="range" id="ms-size" min="4" max="24" value="12" oninput="msUpdateSize()">
+          <span class="ctrl-val" id="ms-size-val">12</span>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Speed</span>
+          <input type="range" id="ms-speed" min="1" max="10" value="5">
+          <span class="ctrl-val" id="ms-speed-val">5</span>
+        </div>
+        <button class="btn btn-primary" id="ms-run-btn" onclick="msRun()">▶ Run</button>
+        <button class="btn btn-secondary" onclick="msStep()">Step →</button>
+        <button class="btn btn-danger" onclick="msReset()">↺ Reset</button>
+      </div>
+      <div class="phase-row">
+        <span class="phase-tag phase-divide" id="ms-phase-divide">Divide</span>
+        <span class="phase-tag phase-conquer" id="ms-phase-conquer">Conquer</span>
+        <span class="phase-tag phase-combine" id="ms-phase-combine">Combine</span>
+        <span class="step-msg" id="ms-msg">Press Run or Step to begin visualization</span>
+      </div>
+      <div class="array-section">
+        <div class="section-label">Array State</div>
+        <div class="array-container" id="ms-bars" style="padding-bottom: 28px;"></div>
+        <div class="array-values" id="ms-vals"></div>
+      </div>
+      <div class="tree-section">
+        <div class="section-label">Recursion Tree</div>
+        <canvas id="ms-tree" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- QUICK SORT PANEL -->
+    <div class="algo-panel" id="panel-quick">
+      <div class="controls-row">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Size</span>
+          <input type="range" id="qs-size" min="4" max="20" value="12" oninput="qsUpdateSize()">
+          <span class="ctrl-val" id="qs-size-val">12</span>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Speed</span>
+          <input type="range" id="qs-speed" min="1" max="10" value="5">
+          <span class="ctrl-val" id="qs-speed-val">5</span>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Pivot</span>
+          <select id="qs-pivot" style="background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px;font-family:'DM Sans',sans-serif;font-size:12px;outline:none;">
+            <option value="last">Last</option>
+            <option value="first">First</option>
+            <option value="mid">Middle</option>
+            <option value="random">Random</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="qs-run-btn" onclick="qsRun()">▶ Run</button>
+        <button class="btn btn-secondary" onclick="qsStep()">Step →</button>
+        <button class="btn btn-danger" onclick="qsReset()">↺ Reset</button>
+      </div>
+      <div class="phase-row">
+        <span class="phase-tag phase-divide" id="qs-phase-divide">Divide</span>
+        <span class="phase-tag phase-conquer" id="qs-phase-conquer">Conquer</span>
+        <span class="phase-tag phase-combine" id="qs-phase-combine">Combine</span>
+        <span class="step-msg" id="qs-msg">Press Run or Step to begin visualization</span>
+      </div>
+      <div class="array-section">
+        <div class="section-label">Array State</div>
+        <div class="array-container" id="qs-bars" style="padding-bottom: 28px;"></div>
+        <div class="array-values" id="qs-vals"></div>
+      </div>
+      <div class="tree-section">
+        <div class="section-label">Recursion Tree</div>
+        <canvas id="qs-tree" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- BINARY SEARCH PANEL -->
+    <div class="algo-panel" id="panel-binary">
+      <div class="controls-row">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Size</span>
+          <input type="range" id="bs-size" min="5" max="25" value="15" oninput="bsUpdateSize()">
+          <span class="ctrl-val" id="bs-size-val">15</span>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Speed</span>
+          <input type="range" id="bs-speed" min="1" max="10" value="5">
+          <span class="ctrl-val" id="bs-speed-val">5</span>
+        </div>
+        <button class="btn btn-primary" id="bs-run-btn" onclick="bsRun()">▶ Run</button>
+        <button class="btn btn-secondary" onclick="bsStep()">Step →</button>
+        <button class="btn btn-danger" onclick="bsReset()">↺ Reset</button>
+      </div>
+      <div class="target-row">
+        <span class="ctrl-label">Target Value:</span>
+        <input type="number" id="bs-target" class="target-input" value="42">
+        <button class="btn btn-secondary" onclick="bsRandomTarget()" style="padding:6px 12px;font-size:12px;">Random</button>
+      </div>
+      <div class="phase-row">
+        <span class="phase-tag phase-divide" id="bs-phase-divide">Divide</span>
+        <span class="phase-tag phase-conquer" id="bs-phase-conquer">Conquer</span>
+        <span class="phase-tag phase-combine" id="bs-phase-combine">Combine</span>
+        <span class="step-msg" id="bs-msg">Press Run or Step to begin visualization</span>
+      </div>
+      <div class="array-section">
+        <div class="section-label">Sorted Array</div>
+        <div class="array-container" id="bs-bars" style="padding-bottom: 28px;"></div>
+        <div class="array-values" id="bs-vals"></div>
+      </div>
+      <div class="tree-section">
+        <div class="section-label">Search Tree</div>
+        <canvas id="bs-tree" height="220"></canvas>
+      </div>
+    </div>
+
+  </div><!-- end viz-panel -->
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- STATS -->
+    <div>
+      <div class="section-label">Live Metrics</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-name">Operations</div>
+          <div class="stat-val accent" id="stat-ops">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-name">Comparisons</div>
+          <div class="stat-val accent2" id="stat-comps">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-name">Depth</div>
+          <div class="stat-val accent3" id="stat-depth">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-name">Subproblems</div>
+          <div class="stat-val accent4" id="stat-subs">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Progress</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- DEPTH TRACKER -->
+    <div class="depth-track">
+      <div class="depth-title">Subproblem Depth</div>
+      <div class="depth-bars" id="depth-bars"></div>
+      <div class="depth-bar-label" id="depth-labels"></div>
+    </div>
+
+    <!-- COMPLEXITY -->
+    <div class="complexity-card" id="complexity-card">
+      <div class="complexity-title">Time Complexity</div>
+      <div class="complexity-row">
+        <span class="complexity-case">Best Case</span>
+        <span class="complexity-val best" id="cmplx-best">O(n log n)</span>
+      </div>
+      <div class="complexity-row">
+        <span class="complexity-case">Average Case</span>
+        <span class="complexity-val avg" id="cmplx-avg">O(n log n)</span>
+      </div>
+      <div class="complexity-row">
+        <span class="complexity-case">Worst Case</span>
+        <span class="complexity-val worst" id="cmplx-worst">O(n log n)</span>
+      </div>
+      <div class="complexity-row">
+        <span class="complexity-case">Space</span>
+        <span class="complexity-val avg" id="cmplx-space">O(n)</span>
+      </div>
+      <div class="complexity-row">
+        <span class="complexity-case">Recurrence</span>
+        <span class="complexity-val" style="color:var(--muted);font-size:11px;" id="cmplx-rec">T(n) = 2T(n/2) + n</span>
+      </div>
+    </div>
+
+    <!-- ALGO DESCRIPTION -->
+    <div class="algo-desc" id="algo-desc-card">
+      <div class="algo-desc-title" id="algo-title">Merge Sort</div>
+      <div class="algo-desc-text" id="algo-text">Recursively divides the array into two halves, sorts each half, then merges them back together. The key insight: merging two sorted arrays takes O(n) time.</div>
+      <div class="algo-pseudo" id="algo-pseudo">
+        <span class="pseudo-kw">function</span> <span class="pseudo-fn">mergeSort</span>(arr, l, r):<br>
+        &nbsp;&nbsp;<span class="pseudo-kw">if</span> l &gt;= r: <span class="pseudo-kw">return</span><br>
+        &nbsp;&nbsp;mid = (l + r) / 2<br>
+        &nbsp;&nbsp;<span class="pseudo-cm">// DIVIDE</span><br>
+        &nbsp;&nbsp;<span class="pseudo-fn">mergeSort</span>(arr, l, mid)<br>
+        &nbsp;&nbsp;<span class="pseudo-fn">mergeSort</span>(arr, mid+1, r)<br>
+        &nbsp;&nbsp;<span class="pseudo-cm">// COMBINE</span><br>
+        &nbsp;&nbsp;<span class="pseudo-fn">merge</span>(arr, l, mid, r)
+      </div>
+    </div>
+
+    <!-- STEPS LOG -->
+    <div class="steps-log">
+      <div class="steps-log-header">
+        <span>Execution Log</span>
+        <button onclick="clearLog()" style="background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;font-family:inherit;">Clear</button>
+      </div>
+      <div class="steps-log-body" id="log-body"></div>
+    </div>
+
+  </div><!-- end sidebar -->
+</div><!-- end main -->
+
+</div><!-- end wrapper -->
+
+<script>
+// ================================================
+// STATE
+// ================================================
+let currentAlgo = 'merge';
+let msArr = [], msSteps = [], msStepIdx = 0, msRunning = false, msTimer = null;
+let qsArr = [], qsSteps = [], qsStepIdx = 0, qsRunning = false, qsTimer = null;
+let bsArr = [], bsSteps = [], bsStepIdx = 0, bsRunning = false, bsTimer = null;
+
+let stats = { ops: 0, comps: 0, depth: 0, subs: 0 };
+
+// Tree node store per algo
+let msTreenodes = [];
+let qsTreenodes = [];
+let bsTreenodes = [];
+
+// ================================================
+// UTILS
+// ================================================
+function randArr(n, max=90) {
+  return Array.from({length: n}, () => Math.floor(Math.random() * max) + 10);
+}
+function sortedArr(n) {
+  let a = randArr(n);
+  a.sort((x,y)=>x-y);
+  return a;
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function getSpeed(id) {
+  let s = parseInt(document.getElementById(id).value);
+  return Math.round(1100 - s * 100);
+}
+function updateSpeedLabel(id, labelId) {
+  document.getElementById(labelId).textContent = document.getElementById(id).value;
+}
+document.getElementById('ms-speed').oninput = ()=>updateSpeedLabel('ms-speed','ms-speed-val');
+document.getElementById('qs-speed').oninput = ()=>updateSpeedLabel('qs-speed','qs-speed-val');
+document.getElementById('bs-speed').oninput = ()=>updateSpeedLabel('bs-speed','bs-speed-val');
+
+// ================================================
+// TAB SWITCHING
+// ================================================
+function switchAlgo(algo) {
+  currentAlgo = algo;
+  document.querySelectorAll('.algo-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.algo-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-'+algo).classList.add('active');
+  resetStats();
+  updateComplexity(algo);
+  updateAlgoDesc(algo);
+  clearLog();
+}
+
+function updateComplexity(algo) {
+  const data = {
+    merge: { best:'O(n log n)', avg:'O(n log n)', worst:'O(n log n)', space:'O(n)', rec:'T(n) = 2T(n/2) + n' },
+    quick: { best:'O(n log n)', avg:'O(n log n)', worst:'O(n²)', space:'O(log n)', rec:'T(n) = T(k) + T(n-k-1) + n' },
+    binary: { best:'O(1)', avg:'O(log n)', worst:'O(log n)', space:'O(1)', rec:'T(n) = T(n/2) + 1' }
+  };
+  const d = data[algo];
+  document.getElementById('cmplx-best').textContent = d.best;
+  document.getElementById('cmplx-avg').textContent = d.avg;
+  document.getElementById('cmplx-worst').textContent = d.worst;
+  document.getElementById('cmplx-space').textContent = d.space;
+  document.getElementById('cmplx-rec').textContent = d.rec;
+}
+
+function updateAlgoDesc(algo) {
+  const data = {
+    merge: {
+      title: 'Merge Sort',
+      text: 'Recursively divides the array into two halves, sorts each half, then merges them. Stable sort with guaranteed O(n log n) performance.',
+      pseudo: `<span class="pseudo-kw">function</span> <span class="pseudo-fn">mergeSort</span>(arr, l, r):<br>&nbsp;&nbsp;<span class="pseudo-kw">if</span> l &gt;= r: <span class="pseudo-kw">return</span><br>&nbsp;&nbsp;mid = (l + r) / 2<br>&nbsp;&nbsp;<span class="pseudo-cm">// DIVIDE</span><br>&nbsp;&nbsp;<span class="pseudo-fn">mergeSort</span>(arr, l, mid)<br>&nbsp;&nbsp;<span class="pseudo-fn">mergeSort</span>(arr, mid+1, r)<br>&nbsp;&nbsp;<span class="pseudo-cm">// COMBINE</span><br>&nbsp;&nbsp;<span class="pseudo-fn">merge</span>(arr, l, mid, r)`
+    },
+    quick: {
+      title: 'Quick Sort',
+      text: 'Selects a pivot, partitions elements around it (smaller left, larger right), then recursively sorts each partition. In-place and cache-friendly.',
+      pseudo: `<span class="pseudo-kw">function</span> <span class="pseudo-fn">quickSort</span>(arr, lo, hi):<br>&nbsp;&nbsp;<span class="pseudo-kw">if</span> lo &gt;= hi: <span class="pseudo-kw">return</span><br>&nbsp;&nbsp;<span class="pseudo-cm">// DIVIDE (partition)</span><br>&nbsp;&nbsp;p = <span class="pseudo-fn">partition</span>(arr, lo, hi)<br>&nbsp;&nbsp;<span class="pseudo-cm">// CONQUER</span><br>&nbsp;&nbsp;<span class="pseudo-fn">quickSort</span>(arr, lo, p-1)<br>&nbsp;&nbsp;<span class="pseudo-fn">quickSort</span>(arr, p+1, hi)`
+    },
+    binary: {
+      title: 'Binary Search',
+      text: 'Works on sorted arrays. Compares target with the middle element, then eliminates half the search space each step. Achieves O(log n) by halving.',
+      pseudo: `<span class="pseudo-kw">function</span> <span class="pseudo-fn">binarySearch</span>(arr, lo, hi, t):<br>&nbsp;&nbsp;<span class="pseudo-kw">if</span> lo > hi: <span class="pseudo-kw">return</span> -1<br>&nbsp;&nbsp;mid = (lo + hi) / 2<br>&nbsp;&nbsp;<span class="pseudo-cm">// CONQUER</span><br>&nbsp;&nbsp;<span class="pseudo-kw">if</span> arr[mid] == t: <span class="pseudo-kw">return</span> mid<br>&nbsp;&nbsp;<span class="pseudo-kw">if</span> arr[mid] < t:<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="pseudo-kw">return</span> <span class="pseudo-fn">binarySearch</span>(arr, mid+1, hi, t)<br>&nbsp;&nbsp;<span class="pseudo-kw">return</span> <span class="pseudo-fn">binarySearch</span>(arr, lo, mid-1, t)`
+    }
+  };
+  const d = data[algo];
+  document.getElementById('algo-title').textContent = d.title;
+  document.getElementById('algo-text').textContent = d.text;
+  document.getElementById('algo-pseudo').innerHTML = d.pseudo;
+}
+
+// ================================================
+// STATS & LOG
+// ================================================
+function resetStats() {
+  stats = { ops: 0, comps: 0, depth: 0, subs: 0 };
+  updateStatsUI();
+  setProgress(0);
+  buildDepthBars(0);
+}
+function updateStatsUI() {
+  document.getElementById('stat-ops').textContent = stats.ops;
+  document.getElementById('stat-comps').textContent = stats.comps;
+  document.getElementById('stat-depth').textContent = stats.depth;
+  document.getElementById('stat-subs').textContent = stats.subs;
+}
+function setProgress(pct) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = Math.round(pct) + '%';
+}
+function setPhase(prefix, phase) {
+  ['divide','conquer','combine'].forEach(p => {
+    document.getElementById(prefix+'-phase-'+p).classList.remove('active');
+  });
+  if(phase) document.getElementById(prefix+'-phase-'+phase).classList.add('active');
+}
+function setMsg(id, msg) { document.getElementById(id).textContent = msg; }
+
+function addLog(type, msg) {
+  const body = document.getElementById('log-body');
+  const entry = document.createElement('div');
+  entry.className = `log-entry log-${type}`;
+  entry.innerHTML = `<span class="log-dot"></span><span>${msg}</span>`;
+  body.appendChild(entry);
+  body.scrollTop = body.scrollHeight;
+  // keep max 80 entries
+  while(body.children.length > 80) body.removeChild(body.firstChild);
+}
+function clearLog() { document.getElementById('log-body').innerHTML = ''; }
+
+function buildDepthBars(maxDepth) {
+  const container = document.getElementById('depth-bars');
+  const labels = document.getElementById('depth-labels');
+  container.innerHTML = '';
+  labels.innerHTML = '';
+  const n = Math.max(maxDepth, 1);
+  for(let i = 0; i < n; i++) {
+    const h = 10 + (i / (n-1||1)) * 30;
+    const b = document.createElement('div');
+    b.className = 'depth-bar';
+    b.style.height = h + 'px';
+    b.id = 'dbar-' + i;
+    container.appendChild(b);
+    const l = document.createElement('span');
+    l.style.flex = '1';
+    l.style.textAlign = 'center';
+    l.style.fontFamily = "'Space Mono',monospace";
+    l.style.fontSize = '9px';
+    l.style.color = 'var(--muted)';
+    l.textContent = i;
+    labels.appendChild(l);
+  }
+}
+function highlightDepth(d) {
+  document.querySelectorAll('.depth-bar').forEach((b,i) => {
+    b.classList.toggle('active', i <= d);
+  });
+}
+
+// ================================================
+// CANVAS TREE DRAWING
+// ================================================
+function getCanvasCtx(id) {
+  const canvas = document.getElementById(id);
+  if(!canvas) return null;
+  canvas.width = canvas.parentElement ? canvas.parentElement.clientWidth : 600;
+  return canvas.getContext('2d');
+}
+
+function drawTree(canvasId, nodes) {
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  canvas.width = canvas.parentElement.clientWidth;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if(!nodes || nodes.length === 0) return;
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const nodeR = 22;
+  const levelH = 52;
+
+  // find max depth
+  const maxD = Math.max(...nodes.map(n => n.depth));
+  const levelCount = {};
+  nodes.forEach(n => {
+    levelCount[n.depth] = (levelCount[n.depth]||0)+1;
+  });
+
+  // assign x positions per level
+  const levelIdx = {};
+  nodes.forEach(n => {
+    if(levelIdx[n.depth] === undefined) levelIdx[n.depth] = 0;
+    const count = levelCount[n.depth];
+    const spacing = W / (count + 1);
+    n.x = spacing * (levelIdx[n.depth] + 1);
+    n.y = 30 + n.depth * levelH;
+    levelIdx[n.depth]++;
+  });
+
+  // draw edges
+  nodes.forEach(n => {
+    if(n.parentId !== null) {
+      const parent = nodes.find(p => p.id === n.parentId);
+      if(parent) {
+        ctx.beginPath();
+        ctx.moveTo(parent.x, parent.y + nodeR);
+        ctx.lineTo(n.x, n.y - nodeR);
+        ctx.strokeStyle = 'rgba(108,99,255,0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+  });
+
+  // draw nodes
+  nodes.forEach(n => {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, nodeR, 0, Math.PI*2);
+    const colors = {
+      divide: '#ff6584',
+      conquer: '#6c63ff',
+      combine: '#43e97b',
+      done: '#2a3a2a',
+      pending: '#2a2a42'
+    };
+    ctx.fillStyle = colors[n.state] || colors.pending;
+    ctx.fill();
+    ctx.strokeStyle = n.state === 'combine' ? '#43e97b' : n.state === 'divide' ? '#ff6584' : '#3a3a5a';
+    ctx.lineWidth = n.active ? 2.5 : 1;
+    ctx.stroke();
+
+    // label
+    ctx.fillStyle = '#e8e8f0';
+    ctx.font = `600 9px 'Space Mono', monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const label = n.label.length > 8 ? n.label.substring(0,7)+'…' : n.label;
+    ctx.fillText(label, n.x, n.y);
+
+    // size label above
+    ctx.fillStyle = 'rgba(108,99,255,0.7)';
+    ctx.font = `400 8px 'Space Mono', monospace`;
+    ctx.fillText('n='+n.size, n.x, n.y - nodeR - 5);
+  });
+}
+
+// ================================================
+// MERGE SORT
+// ================================================
+function msUpdateSize() {
+  document.getElementById('ms-size-val').textContent = document.getElementById('ms-size').value;
+  msReset();
+}
+
+function msReset() {
+  if(msTimer) clearTimeout(msTimer);
+  msRunning = false;
+  document.getElementById('ms-run-btn').textContent = '▶ Run';
+  const n = parseInt(document.getElementById('ms-size').value);
+  msArr = randArr(n);
+  msSteps = [];
+  msStepIdx = 0;
+  msTreenodes = [];
+  generateMergeSteps(msArr.slice(), 0, msArr.length-1, null, 0);
+  renderMSBars(msArr, [], [], []);
+  drawTree('ms-tree', []);
+  setMsg('ms-msg', 'Ready — array of ' + n + ' elements');
+  setPhase('ms', null);
+  resetStats();
+  buildDepthBars(Math.ceil(Math.log2(n+1))+1);
+}
+
+function generateMergeSteps(arr, l, r, parentId, depth) {
+  if(l >= r) {
+    const id = msTreenodes.length;
+    msTreenodes.push({ id, parentId, depth, label: arr[l]+'', size: 1, state: 'done', active: false, x:0, y:0 });
+    msSteps.push({ type:'base', arr: arr.slice(), l, r, nodeId: id });
+    return;
+  }
+  const mid = Math.floor((l + r) / 2);
+  const id = msTreenodes.length;
+  msTreenodes.push({ id, parentId, depth, label: arr.slice(l,r+1).join(','), size: r-l+1, state: 'pending', active: false, x:0, y:0 });
+
+  msSteps.push({ type:'divide', arr: arr.slice(), l, r, mid, nodeId: id, depth });
+
+  generateMergeSteps(arr, l, mid, id, depth+1);
+  generateMergeSteps(arr, mid+1, r, id, depth+1);
+
+  // merge
+  let left = arr.slice(l, mid+1);
+  let right = arr.slice(mid+1, r+1);
+  let i=0, j=0, k=l;
+  const mergeArr = arr.slice();
+  const mergeSteps = [];
+  while(i < left.length && j < right.length) {
+    mergeSteps.push({ type:'compare', arr: mergeArr.slice(), l, r, mid, comparing:[k] });
+    if(left[i] <= right[j]) { mergeArr[k++] = left[i++]; }
+    else { mergeArr[k++] = right[j++]; }
+    mergeSteps.push({ type:'place', arr: mergeArr.slice(), l, r, mid, placed: k-1, nodeId: id });
+  }
+  while(i < left.length) { mergeArr[k++] = left[i++]; }
+  while(j < right.length) { mergeArr[k++] = right[j++]; }
+  mergeSteps.push({ type:'merged', arr: mergeArr.slice(), l, r, nodeId: id, depth });
+
+  for(let s of mergeSteps) msSteps.push(s);
+
+  // update arr in place for subsequent calls
+  for(let x=l;x<=r;x++) arr[x] = mergeArr[x];
+}
+
+function msStep() {
+  if(msStepIdx >= msSteps.length) return;
+  executeMSStep(msStepIdx);
+  msStepIdx++;
+}
+
+function executeMSStep(idx) {
+  if(idx >= msSteps.length) return;
+  const step = msSteps[idx];
+  const n = msArr.length;
+  const total = msSteps.length;
+
+  setProgress((idx/total)*100);
+
+  stats.ops++;
+  updateStatsUI();
+
+  const divideIdxs = [];
+  const combineIdxs = [];
+  const compareIdxs = [];
+
+  if(step.type === 'divide') {
+    stats.subs++;
+    stats.depth = Math.max(stats.depth, step.depth||0);
+    updateStatsUI();
+    highlightDepth(step.depth||0);
+    for(let i=step.l; i<=step.mid; i++) divideIdxs.push(i);
+    renderMSBars(step.arr, divideIdxs, [], []);
+    if(msTreenodes[step.nodeId]) msTreenodes[step.nodeId].state = 'divide';
+    setPhase('ms', 'divide');
+    setMsg('ms-msg', `Dividing [${step.l}..${step.r}] → [${step.l}..${step.mid}] and [${step.mid+1}..${step.r}]`);
+    addLog('divide', `Divide [${step.l}..${step.r}] at mid=${step.mid}`);
+  } else if(step.type === 'compare') {
+    stats.comps++;
+    updateStatsUI();
+    step.comparing.forEach(i => compareIdxs.push(i));
+    renderMSBars(step.arr, [], compareIdxs, []);
+    setPhase('ms', 'conquer');
+    setMsg('ms-msg', `Comparing elements for merge [${step.l}..${step.r}]`);
+  } else if(step.type === 'place') {
+    renderMSBars(step.arr, [], [], [step.placed]);
+    setPhase('ms', 'conquer');
+    setMsg('ms-msg', `Placed element at position ${step.placed}`);
+  } else if(step.type === 'merged') {
+    for(let i=step.l; i<=step.r; i++) combineIdxs.push(i);
+    renderMSBars(step.arr, [], [], combineIdxs);
+    if(msTreenodes[step.nodeId]) msTreenodes[step.nodeId].state = 'combine';
+    setPhase('ms', 'combine');
+    setMsg('ms-msg', `Merged subarray [${step.l}..${step.r}] — ${step.r-step.l+1} elements sorted`);
+    addLog('combine', `Merged [${step.l}..${step.r}]`);
+  } else if(step.type === 'base') {
+    if(msTreenodes[step.nodeId]) msTreenodes[step.nodeId].state = 'done';
+    setMsg('ms-msg', `Base case: single element [${step.l}]`);
+    addLog('info', `Base case at index ${step.l}`);
+  }
+
+  // highlight active tree node
+  msTreenodes.forEach((n,i) => n.active = (i === step.nodeId));
+  drawTree('ms-tree', msTreenodes);
+
+  // update msArr from step
+  if(step.arr) for(let i=0;i<step.arr.length;i++) msArr[i]=step.arr[i];
+
+  // final
+  if(idx === total-1) {
+    renderMSBars(msArr, [], [], msArr.map((_,i)=>i));
+    setMsg('ms-msg', `✓ Sort complete! ${stats.ops} operations, ${stats.comps} comparisons`);
+    setProgress(100);
+    addLog('combine', `Sort complete in ${stats.ops} ops`);
+    msRunning = false;
+    document.getElementById('ms-run-btn').textContent = '▶ Run';
+  }
+}
+
+function renderMSBars(arr, divIdxs, cmpIdxs, comIdxs) {
+  const container = document.getElementById('ms-bars');
+  const valContainer = document.getElementById('ms-vals');
+  const max = Math.max(...arr);
+  container.innerHTML = '';
+  valContainer.innerHTML = '';
+  arr.forEach((v,i) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = Math.max(8, (v/max)*90) + 'px';
+    bar.setAttribute('data-val', v);
+    if(comIdxs.includes(i)) bar.classList.add('bar-combine');
+    else if(cmpIdxs.includes(i)) bar.classList.add('bar-conquer');
+    else if(divIdxs.includes(i)) bar.classList.add('bar-divide');
+    else bar.classList.add('bar-default');
+    container.appendChild(bar);
+
+    const vc = document.createElement('div');
+    vc.className = 'val-cell';
+    vc.textContent = v;
+    valContainer.appendChild(vc);
+  });
+}
+
+async function msRun() {
+  if(msRunning) {
+    msRunning = false;
+    if(msTimer) clearTimeout(msTimer);
+    document.getElementById('ms-run-btn').textContent = '▶ Run';
+    return;
+  }
+  if(msStepIdx >= msSteps.length) msReset();
+  msRunning = true;
+  document.getElementById('ms-run-btn').textContent = '⏸ Pause';
+  const run = async () => {
+    if(!msRunning || msStepIdx >= msSteps.length) {
+      msRunning = false;
+      document.getElementById('ms-run-btn').textContent = '▶ Run';
+      return;
+    }
+    executeMSStep(msStepIdx++);
+    msTimer = setTimeout(run, getSpeed('ms-speed'));
+  };
+  run();
+}
+
+// ================================================
+// QUICK SORT
+// ================================================
+function qsUpdateSize() {
+  document.getElementById('qs-size-val').textContent = document.getElementById('qs-size').value;
+  qsReset();
+}
+
+function qsReset() {
+  if(qsTimer) clearTimeout(qsTimer);
+  qsRunning = false;
+  document.getElementById('qs-run-btn').textContent = '▶ Run';
+  const n = parseInt(document.getElementById('qs-size').value);
+  qsArr = randArr(n);
+  qsSteps = [];
+  qsStepIdx = 0;
+  qsTreenodes = [];
+  generateQSSteps(qsArr.slice(), 0, qsArr.length-1, null, 0);
+  renderQSBars(qsArr, [], [], [], -1);
+  drawTree('qs-tree', []);
+  setMsg('qs-msg', 'Ready — array of ' + n + ' elements');
+  setPhase('qs', null);
+  resetStats();
+  buildDepthBars(Math.ceil(Math.log2(n+1))+1);
+}
+
+function getPivotIdx(arr, lo, hi, strategy) {
+  if(strategy === 'first') return lo;
+  if(strategy === 'mid') return Math.floor((lo+hi)/2);
+  if(strategy === 'random') return lo + Math.floor(Math.random()*(hi-lo+1));
+  return hi; // last
+}
+
+function generateQSSteps(arr, lo, hi, parentId, depth) {
+  if(lo >= hi) {
+    const id = qsTreenodes.length;
+    qsTreenodes.push({ id, parentId, depth, label: arr[lo]!==undefined?arr[lo]+'':'∅', size: Math.max(0,hi-lo+1), state: 'done', active:false, x:0,y:0 });
+    qsSteps.push({ type:'base', arr:arr.slice(), lo, hi, nodeId:id });
+    return;
+  }
+
+  const strategy = document.getElementById('qs-pivot').value;
+  let pivotIdx = getPivotIdx(arr, lo, hi, strategy);
+
+  // swap pivot to end for simplicity
+  [arr[pivotIdx], arr[hi]] = [arr[hi], arr[pivotIdx]];
+  const pivot = arr[hi];
+
+  const id = qsTreenodes.length;
+  qsTreenodes.push({ id, parentId, depth, label: pivot+'', size: hi-lo+1, state:'pending', active:false, x:0,y:0 });
+
+  qsSteps.push({ type:'pivot', arr:arr.slice(), lo, hi, pivot: hi, pivotVal: pivot, nodeId:id, depth });
+
+  let i = lo - 1;
+  for(let j = lo; j < hi; j++) {
+    qsSteps.push({ type:'compare', arr:arr.slice(), lo, hi, pivot:hi, comparing:[j], nodeId:id });
+    if(arr[j] <= pivot) {
+      i++;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      qsSteps.push({ type:'swap', arr:arr.slice(), lo, hi, pivot:hi, swapped:[i,j], nodeId:id });
+    }
+  }
+  [arr[i+1], arr[hi]] = [arr[hi], arr[i+1]];
+  const p = i+1;
+  qsSteps.push({ type:'partition', arr:arr.slice(), lo, hi, pivot:p, nodeId:id, depth });
+
+  generateQSSteps(arr, lo, p-1, id, depth+1);
+  generateQSSteps(arr, p+1, hi, id, depth+1);
+
+  qsSteps.push({ type:'sorted_range', arr:arr.slice(), lo, hi, nodeId:id });
+}
+
+function executeQSStep(idx) {
+  if(idx >= qsSteps.length) return;
+  const step = qsSteps[idx];
+  const total = qsSteps.length;
+  setProgress((idx/total)*100);
+  stats.ops++;
+  updateStatsUI();
+
+  if(step.type === 'pivot') {
+    stats.subs++;
+    stats.depth = Math.max(stats.depth, step.depth||0);
+    updateStatsUI();
+    highlightDepth(step.depth||0);
+    if(qsTreenodes[step.nodeId]) qsTreenodes[step.nodeId].state = 'divide';
+    renderQSBars(step.arr, [], [], [], step.pivot);
+    setPhase('qs', 'divide');
+    setMsg('qs-msg', `Pivot selected: ${step.pivotVal} at index ${step.pivot}`);
+    addLog('divide', `Pivot = ${step.pivotVal}, range [${step.lo}..${step.hi}]`);
+  } else if(step.type === 'compare') {
+    stats.comps++;
+    updateStatsUI();
+    renderQSBars(step.arr, step.comparing, [], [], step.pivot);
+    setPhase('qs', 'conquer');
+    setMsg('qs-msg', `Comparing arr[${step.comparing[0]}] with pivot ${step.arr[step.pivot]}`);
+  } else if(step.type === 'swap') {
+    renderQSBars(step.arr, [], step.swapped, [], step.pivot);
+    setPhase('qs', 'conquer');
+    setMsg('qs-msg', `Swapping positions ${step.swapped[0]} and ${step.swapped[1]}`);
+    addLog('conquer', `Swap idx ${step.swapped[0]} ↔ ${step.swapped[1]}`);
+  } else if(step.type === 'partition') {
+    stats.subs++;
+    updateStatsUI();
+    if(qsTreenodes[step.nodeId]) qsTreenodes[step.nodeId].state = 'conquer';
+    renderQSBars(step.arr, [], [], [step.pivot], step.pivot);
+    setPhase('qs', 'conquer');
+    setMsg('qs-msg', `Pivot ${step.arr[step.pivot]} placed at final position ${step.pivot}`);
+    addLog('conquer', `Partitioned: pivot at ${step.pivot}`);
+  } else if(step.type === 'sorted_range') {
+    renderQSBars(step.arr, [], [], Array.from({length:step.hi-step.lo+1},(_,i)=>step.lo+i), -1);
+    if(qsTreenodes[step.nodeId]) qsTreenodes[step.nodeId].state = 'combine';
+    setPhase('qs', 'combine');
+    setMsg('qs-msg', `Subarray [${step.lo}..${step.hi}] is now sorted`);
+    addLog('combine', `Sorted [${step.lo}..${step.hi}]`);
+  } else if(step.type === 'base') {
+    setMsg('qs-msg', `Base case at [${step.lo}]`);
+  }
+
+  if(step.arr) for(let i=0;i<step.arr.length;i++) qsArr[i]=step.arr[i];
+
+  qsTreenodes.forEach((n,i) => n.active = (i === step.nodeId));
+  drawTree('qs-tree', qsTreenodes);
+
+  if(idx === total-1) {
+    renderQSBars(qsArr, [], [], qsArr.map((_,i)=>i), -1);
+    setMsg('qs-msg', `✓ Sort complete! ${stats.ops} operations, ${stats.comps} comparisons`);
+    setProgress(100);
+    addLog('combine', `Sort complete in ${stats.ops} ops`);
+    qsRunning = false;
+    document.getElementById('qs-run-btn').textContent = '▶ Run';
+  }
+}
+
+function renderQSBars(arr, cmpIdxs, swpIdxs, sortedIdxs, pivotIdx) {
+  const container = document.getElementById('qs-bars');
+  const valContainer = document.getElementById('qs-vals');
+  const max = Math.max(...arr);
+  container.innerHTML = '';
+  valContainer.innerHTML = '';
+  arr.forEach((v,i) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = Math.max(8, (v/max)*90) + 'px';
+    if(i === pivotIdx) bar.classList.add('bar-pivot');
+    else if(sortedIdxs.includes(i)) bar.classList.add('bar-combine');
+    else if(swpIdxs.includes(i)) bar.classList.add('bar-divide');
+    else if(cmpIdxs.includes(i)) bar.classList.add('bar-conquer');
+    else bar.classList.add('bar-default');
+    container.appendChild(bar);
+
+    const vc = document.createElement('div');
+    vc.className = 'val-cell';
+    vc.textContent = v;
+    valContainer.appendChild(vc);
+  });
+}
+
+function qsStep() {
+  if(qsStepIdx >= qsSteps.length) return;
+  executeQSStep(qsStepIdx);
+  qsStepIdx++;
+}
+
+async function qsRun() {
+  if(qsRunning) {
+    qsRunning = false;
+    if(qsTimer) clearTimeout(qsTimer);
+    document.getElementById('qs-run-btn').textContent = '▶ Run';
+    return;
+  }
+  if(qsStepIdx >= qsSteps.length) qsReset();
+  qsRunning = true;
+  document.getElementById('qs-run-btn').textContent = '⏸ Pause';
+  const run = async () => {
+    if(!qsRunning || qsStepIdx >= qsSteps.length) {
+      qsRunning = false;
+      document.getElementById('qs-run-btn').textContent = '▶ Run';
+      return;
+    }
+    executeQSStep(qsStepIdx++);
+    qsTimer = setTimeout(run, getSpeed('qs-speed'));
+  };
+  run();
+}
+
+// ================================================
+// BINARY SEARCH
+// ================================================
+function bsUpdateSize() {
+  document.getElementById('bs-size-val').textContent = document.getElementById('bs-size').value;
+  bsReset();
+}
+
+function bsReset() {
+  if(bsTimer) clearTimeout(bsTimer);
+  bsRunning = false;
+  document.getElementById('bs-run-btn').textContent = '▶ Run';
+  const n = parseInt(document.getElementById('bs-size').value);
+  bsArr = sortedArr(n);
+  bsSteps = [];
+  bsStepIdx = 0;
+  bsTreenodes = [];
+  const target = parseInt(document.getElementById('bs-target').value) || bsArr[Math.floor(n/2)];
+  document.getElementById('bs-target').value = target;
+  generateBSSteps(bsArr, 0, bsArr.length-1, target, null, 0);
+  renderBSBars(bsArr, [], -1, -1, -1);
+  drawTree('bs-tree', []);
+  setMsg('bs-msg', `Ready — searching for ${target} in ${n} sorted elements`);
+  setPhase('bs', null);
+  resetStats();
+  buildDepthBars(Math.ceil(Math.log2(n))+2);
+}
+
+function bsRandomTarget() {
+  const n = parseInt(document.getElementById('bs-size').value);
+  const arr = sortedArr(n);
+  const t = arr[Math.floor(Math.random()*n)];
+  document.getElementById('bs-target').value = t;
+  bsReset();
+}
+
+function generateBSSteps(arr, lo, hi, target, parentId, depth) {
+  if(lo > hi) {
+    const id = bsTreenodes.length;
+    bsTreenodes.push({ id, parentId, depth, label: '∅', size:0, state:'done', active:false, x:0,y:0 });
+    bsSteps.push({ type:'not_found', arr:arr.slice(), lo, hi, target, nodeId:id });
+    return;
+  }
+  const mid = Math.floor((lo+hi)/2);
+  const id = bsTreenodes.length;
+  bsTreenodes.push({ id, parentId, depth, label: arr[mid]+'', size:hi-lo+1, state:'pending', active:false, x:0,y:0 });
+  bsSteps.push({ type:'divide', arr:arr.slice(), lo, hi, mid, target, nodeId:id, depth });
+  bsSteps.push({ type:'compare', arr:arr.slice(), lo, hi, mid, target, nodeId:id });
+
+  if(arr[mid] === target) {
+    bsTreenodes[id].state = 'combine';
+    bsSteps.push({ type:'found', arr:arr.slice(), lo, hi, mid, target, nodeId:id });
+    return;
+  }
+  if(arr[mid] < target) {
+    bsTreenodes[id].state = 'conquer';
+    bsSteps.push({ type:'go_right', arr:arr.slice(), lo, hi, mid, target, nodeId:id });
+    generateBSSteps(arr, mid+1, hi, target, id, depth+1);
+  } else {
+    bsTreenodes[id].state = 'conquer';
+    bsSteps.push({ type:'go_left', arr:arr.slice(), lo, hi, mid, target, nodeId:id });
+    generateBSSteps(arr, lo, mid-1, target, id, depth+1);
+  }
+}
+
+function executeBSStep(idx) {
+  if(idx >= bsSteps.length) return;
+  const step = bsSteps[idx];
+  const total = bsSteps.length;
+  setProgress((idx/total)*100);
+  stats.ops++;
+  updateStatsUI();
+
+  if(step.type === 'divide') {
+    stats.subs++;
+    stats.depth = Math.max(stats.depth, step.depth||0);
+    updateStatsUI();
+    highlightDepth(step.depth||0);
+    renderBSBars(step.arr, Array.from({length:step.hi-step.lo+1},(_,i)=>step.lo+i), step.mid, -1, -1);
+    if(bsTreenodes[step.nodeId]) bsTreenodes[step.nodeId].state = 'divide';
+    setPhase('bs', 'divide');
+    setMsg('bs-msg', `Searching [${step.lo}..${step.hi}], mid = ${step.mid} (value: ${step.arr[step.mid]})`);
+    addLog('divide', `Range [${step.lo}..${step.hi}], checking mid=${step.mid}`);
+  } else if(step.type === 'compare') {
+    stats.comps++;
+    updateStatsUI();
+    renderBSBars(step.arr, [], step.mid, -1, -1);
+    setPhase('bs', 'conquer');
+    setMsg('bs-msg', `Comparing arr[${step.mid}] = ${step.arr[step.mid]} with target ${step.target}`);
+  } else if(step.type === 'found') {
+    renderBSBars(step.arr, [], -1, step.mid, -1);
+    if(bsTreenodes[step.nodeId]) bsTreenodes[step.nodeId].state = 'combine';
+    setPhase('bs', 'combine');
+    setMsg('bs-msg', `✓ Found ${step.target} at index ${step.mid}!`);
+    addLog('combine', `Found ${step.target} at index ${step.mid}`);
+    setProgress(100);
+  } else if(step.type === 'go_right') {
+    renderBSBars(step.arr, Array.from({length:step.mid-step.lo+1},(_,i)=>step.lo+i), step.mid, -1, -1);
+    setPhase('bs', 'conquer');
+    setMsg('bs-msg', `${step.arr[step.mid]} < ${step.target} → search right half [${step.mid+1}..${step.hi}]`);
+    addLog('conquer', `Go right: [${step.mid+1}..${step.hi}]`);
+  } else if(step.type === 'go_left') {
+    renderBSBars(step.arr, Array.from({length:step.hi-step.mid},(_,i)=>step.mid+1+i), step.mid, -1, -1);
+    setPhase('bs', 'conquer');
+    setMsg('bs-msg', `${step.arr[step.mid]} > ${step.target} → search left half [${step.lo}..${step.mid-1}]`);
+    addLog('conquer', `Go left: [${step.lo}..${step.mid-1}]`);
+  } else if(step.type === 'not_found') {
+    setMsg('bs-msg', `Target ${step.target} not found in array`);
+    addLog('info', `Not found`);
+  }
+
+  bsTreenodes.forEach((n,i) => n.active = (i === step.nodeId));
+  drawTree('bs-tree', bsTreenodes);
+}
+
+function renderBSBars(arr, elimIdxs, midIdx, foundIdx, searchingIdx) {
+  const container = document.getElementById('bs-bars');
+  const valContainer = document.getElementById('bs-vals');
+  const max = Math.max(...arr);
+  container.innerHTML = '';
+  valContainer.innerHTML = '';
+  arr.forEach((v,i) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = Math.max(8, (v/max)*90) + 'px';
+    if(i === foundIdx) bar.classList.add('bar-found');
+    else if(i === midIdx) bar.classList.add('bar-searching');
+    else if(elimIdxs.includes(i)) bar.classList.add('bar-eliminated');
+    else bar.classList.add('bar-default');
+    container.appendChild(bar);
+
+    const vc = document.createElement('div');
+    vc.className = 'val-cell';
+    vc.textContent = v;
+    valContainer.appendChild(vc);
+  });
+}
+
+function bsStep() {
+  if(bsStepIdx >= bsSteps.length) return;
+  executeBSStep(bsStepIdx);
+  bsStepIdx++;
+}
+
+async function bsRun() {
+  if(bsRunning) {
+    bsRunning = false;
+    if(bsTimer) clearTimeout(bsTimer);
+    document.getElementById('bs-run-btn').textContent = '▶ Run';
+    return;
+  }
+  if(bsStepIdx >= bsSteps.length) bsReset();
+  bsRunning = true;
+  document.getElementById('bs-run-btn').textContent = '⏸ Pause';
+  const run = async () => {
+    if(!bsRunning || bsStepIdx >= bsSteps.length) {
+      bsRunning = false;
+      document.getElementById('bs-run-btn').textContent = '▶ Run';
+      return;
+    }
+    executeBSStep(bsStepIdx++);
+    bsTimer = setTimeout(run, getSpeed('bs-speed'));
+  };
+  run();
+}
+
+// ================================================
+// INIT
+// ================================================
+window.addEventListener('load', () => {
+  msReset();
+  qsReset();
+  bsReset();
+  updateComplexity('merge');
+  updateAlgoDesc('merge');
+});
+
+// resize tree on window resize
+window.addEventListener('resize', () => {
+  if(currentAlgo === 'merge') drawTree('ms-tree', msTreenodes);
+  else if(currentAlgo === 'quick') drawTree('qs-tree', qsTreenodes);
+  else if(currentAlgo === 'binary') drawTree('bs-tree', bsTreenodes);
+});
+</script>
+</body>
+</html>
