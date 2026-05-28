@@ -340,12 +340,19 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 .tree-section {
   margin-top: 24px;
 }
-#treeCanvas {
+.tree-section canvas {
   width: 100%;
   border-radius: 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   display: block;
+}
+
+/* DISABLED STATES */
+.btn:disabled, input[type=range]:disabled, select:disabled, input[type=number]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 /* SIDEBAR */
@@ -639,13 +646,13 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
 
 <!-- ALGO TABS -->
 <div class="algo-nav">
-  <button class="algo-tab active" onclick="switchAlgo('merge')">
+  <button class="algo-tab active" onclick="switchAlgo('merge', this)">
     Merge Sort <span class="tab-complexity">O(n log n)</span>
   </button>
-  <button class="algo-tab" onclick="switchAlgo('quick')">
+  <button class="algo-tab" onclick="switchAlgo('quick', this)">
     Quick Sort <span class="tab-complexity">O(n log n) avg</span>
   </button>
-  <button class="algo-tab" onclick="switchAlgo('binary')">
+  <button class="algo-tab" onclick="switchAlgo('binary', this)">
     Binary Search <span class="tab-complexity">O(log n)</span>
   </button>
 </div>
@@ -670,8 +677,8 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
           <span class="ctrl-val" id="ms-speed-val">5</span>
         </div>
         <button class="btn btn-primary" id="ms-run-btn" onclick="msRun()">▶ Run</button>
-        <button class="btn btn-secondary" onclick="msStep()">Step →</button>
-        <button class="btn btn-danger" onclick="msReset()">↺ Reset</button>
+        <button class="btn btn-secondary" id="ms-step-btn" onclick="msStep()">Step →</button>
+        <button class="btn btn-danger" id="ms-reset-btn" onclick="msReset()">↺ Reset</button>
       </div>
       <div class="phase-row">
         <span class="phase-tag phase-divide" id="ms-phase-divide">Divide</span>
@@ -705,7 +712,7 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
         </div>
         <div class="ctrl-group">
           <span class="ctrl-label">Pivot</span>
-          <select id="qs-pivot" style="background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px;font-family:'DM Sans',sans-serif;font-size:12px;outline:none;">
+          <select id="qs-pivot" onchange="qsReset()" style="background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px;font-family:'DM Sans',sans-serif;font-size:12px;outline:none;">
             <option value="last">Last</option>
             <option value="first">First</option>
             <option value="mid">Middle</option>
@@ -713,8 +720,8 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
           </select>
         </div>
         <button class="btn btn-primary" id="qs-run-btn" onclick="qsRun()">▶ Run</button>
-        <button class="btn btn-secondary" onclick="qsStep()">Step →</button>
-        <button class="btn btn-danger" onclick="qsReset()">↺ Reset</button>
+        <button class="btn btn-secondary" id="qs-step-btn" onclick="qsStep()">Step →</button>
+        <button class="btn btn-danger" id="qs-reset-btn" onclick="qsReset()">↺ Reset</button>
       </div>
       <div class="phase-row">
         <span class="phase-tag phase-divide" id="qs-phase-divide">Divide</span>
@@ -747,13 +754,13 @@ input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
           <span class="ctrl-val" id="bs-speed-val">5</span>
         </div>
         <button class="btn btn-primary" id="bs-run-btn" onclick="bsRun()">▶ Run</button>
-        <button class="btn btn-secondary" onclick="bsStep()">Step →</button>
-        <button class="btn btn-danger" onclick="bsReset()">↺ Reset</button>
+        <button class="btn btn-secondary" id="bs-step-btn" onclick="bsStep()">Step →</button>
+        <button class="btn btn-danger" id="bs-reset-btn" onclick="bsReset()">↺ Reset</button>
       </div>
       <div class="target-row">
         <span class="ctrl-label">Target Value:</span>
-        <input type="number" id="bs-target" class="target-input" value="42">
-        <button class="btn btn-secondary" onclick="bsRandomTarget()" style="padding:6px 12px;font-size:12px;">Random</button>
+        <input type="number" id="bs-target" class="target-input" value="42" oninput="bsReset()">
+        <button class="btn btn-secondary" id="bs-rand-btn" onclick="bsRandomTarget()" style="padding:6px 12px;font-size:12px;">Random</button>
       </div>
       <div class="phase-row">
         <span class="phase-tag phase-divide" id="bs-phase-divide">Divide</span>
@@ -913,13 +920,59 @@ document.getElementById('qs-speed').oninput = ()=>updateSpeedLabel('qs-speed','q
 document.getElementById('bs-speed').oninput = ()=>updateSpeedLabel('bs-speed','bs-speed-val');
 
 // ================================================
+// CONTROLS LOCKOUT HELPER
+// ================================================
+function toggleControls(algo, running) {
+  if (algo === 'merge') {
+    document.getElementById('ms-step-btn').disabled = running;
+    document.getElementById('ms-size').disabled = running;
+  } else if (algo === 'quick') {
+    document.getElementById('qs-step-btn').disabled = running;
+    document.getElementById('qs-size').disabled = running;
+    document.getElementById('qs-pivot').disabled = running;
+  } else if (algo === 'binary') {
+    document.getElementById('bs-step-btn').disabled = running;
+    document.getElementById('bs-size').disabled = running;
+    document.getElementById('bs-target').disabled = running;
+    document.getElementById('bs-rand-btn').disabled = running;
+  }
+}
+
+// ================================================
 // TAB SWITCHING
 // ================================================
-function switchAlgo(algo) {
+function switchAlgo(algo, tabEl) {
+  // Pause any active timers to prevent background running leakage and stats corruption
+  if(msTimer) { clearTimeout(msTimer); msTimer = null; }
+  if(qsTimer) { clearTimeout(qsTimer); qsTimer = null; }
+  if(bsTimer) { clearTimeout(bsTimer); bsTimer = null; }
+  
+  msRunning = false;
+  qsRunning = false;
+  bsRunning = false;
+  
+  toggleControls('merge', false);
+  toggleControls('quick', false);
+  toggleControls('binary', false);
+  
+  document.getElementById('ms-run-btn').textContent = '▶ Run';
+  document.getElementById('qs-run-btn').textContent = '▶ Run';
+  document.getElementById('bs-run-btn').textContent = '▶ Run';
+
   currentAlgo = algo;
   document.querySelectorAll('.algo-tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.algo-panel').forEach(p => p.classList.remove('active'));
-  event.target.classList.add('active');
+  
+  if (tabEl) {
+    tabEl.classList.add('active');
+  } else {
+    // fallback if switchAlgo called programmatically
+    const tabs = document.querySelectorAll('.algo-tab');
+    if (algo === 'merge') tabs[0].classList.add('active');
+    else if (algo === 'quick') tabs[1].classList.add('active');
+    else if (algo === 'binary') tabs[2].classList.add('active');
+  }
+  
   document.getElementById('panel-'+algo).classList.add('active');
   resetStats();
   updateComplexity(algo);
@@ -1047,18 +1100,22 @@ function drawTree(canvasId, nodes) {
   const canvas = document.getElementById(canvasId);
   if(!canvas) return;
   canvas.width = canvas.parentElement.clientWidth;
+  
+  const nodeR = 22;
+  const levelH = 52;
+
+  // find max depth to dynamically set canvas height and prevent cropping
+  const maxD = nodes && nodes.length > 0 ? Math.max(...nodes.map(n => n.depth)) : 0;
+  const requiredH = Math.max(220, 30 + maxD * levelH + nodeR + 20);
+  canvas.height = requiredH;
+  canvas.style.height = requiredH + 'px';
+
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   if(!nodes || nodes.length === 0) return;
 
   const W = canvas.width;
-  const H = canvas.height;
-  const nodeR = 22;
-  const levelH = 52;
-
-  // find max depth
-  const maxD = Math.max(...nodes.map(n => n.depth));
   const levelCount = {};
   nodes.forEach(n => {
     levelCount[n.depth] = (levelCount[n.depth]||0)+1;
@@ -1146,6 +1203,7 @@ function msReset() {
   setPhase('ms', null);
   resetStats();
   buildDepthBars(Math.ceil(Math.log2(n+1))+1);
+  toggleControls('merge', false);
 }
 
 function generateMergeSteps(arr, l, r, parentId, depth) {
@@ -1256,6 +1314,7 @@ function executeMSStep(idx) {
     setProgress(100);
     addLog('combine', `Sort complete in ${stats.ops} ops`);
     msRunning = false;
+    toggleControls('merge', false);
     document.getElementById('ms-run-btn').textContent = '▶ Run';
   }
 }
@@ -1287,16 +1346,19 @@ function renderMSBars(arr, divIdxs, cmpIdxs, comIdxs) {
 async function msRun() {
   if(msRunning) {
     msRunning = false;
+    toggleControls('merge', false);
     if(msTimer) clearTimeout(msTimer);
     document.getElementById('ms-run-btn').textContent = '▶ Run';
     return;
   }
   if(msStepIdx >= msSteps.length) msReset();
   msRunning = true;
+  toggleControls('merge', true);
   document.getElementById('ms-run-btn').textContent = '⏸ Pause';
   const run = async () => {
     if(!msRunning || msStepIdx >= msSteps.length) {
       msRunning = false;
+      toggleControls('merge', false);
       document.getElementById('ms-run-btn').textContent = '▶ Run';
       return;
     }
@@ -1330,6 +1392,7 @@ function qsReset() {
   setPhase('qs', null);
   resetStats();
   buildDepthBars(Math.ceil(Math.log2(n+1))+1);
+  toggleControls('quick', false);
 }
 
 function getPivotIdx(arr, lo, hi, strategy) {
@@ -1436,6 +1499,7 @@ function executeQSStep(idx) {
     setProgress(100);
     addLog('combine', `Sort complete in ${stats.ops} ops`);
     qsRunning = false;
+    toggleControls('quick', false);
     document.getElementById('qs-run-btn').textContent = '▶ Run';
   }
 }
@@ -1473,16 +1537,19 @@ function qsStep() {
 async function qsRun() {
   if(qsRunning) {
     qsRunning = false;
+    toggleControls('quick', false);
     if(qsTimer) clearTimeout(qsTimer);
     document.getElementById('qs-run-btn').textContent = '▶ Run';
     return;
   }
   if(qsStepIdx >= qsSteps.length) qsReset();
   qsRunning = true;
+  toggleControls('quick', true);
   document.getElementById('qs-run-btn').textContent = '⏸ Pause';
   const run = async () => {
     if(!qsRunning || qsStepIdx >= qsSteps.length) {
       qsRunning = false;
+      toggleControls('quick', false);
       document.getElementById('qs-run-btn').textContent = '▶ Run';
       return;
     }
@@ -1518,6 +1585,7 @@ function bsReset() {
   setPhase('bs', null);
   resetStats();
   buildDepthBars(Math.ceil(Math.log2(n))+2);
+  toggleControls('binary', false);
 }
 
 function bsRandomTarget() {
@@ -1605,6 +1673,12 @@ function executeBSStep(idx) {
 
   bsTreenodes.forEach((n,i) => n.active = (i === step.nodeId));
   drawTree('bs-tree', bsTreenodes);
+
+  if(idx === total-1) {
+    bsRunning = false;
+    toggleControls('binary', false);
+    document.getElementById('bs-run-btn').textContent = '▶ Run';
+  }
 }
 
 function renderBSBars(arr, elimIdxs, midIdx, foundIdx, searchingIdx) {
@@ -1639,16 +1713,19 @@ function bsStep() {
 async function bsRun() {
   if(bsRunning) {
     bsRunning = false;
+    toggleControls('binary', false);
     if(bsTimer) clearTimeout(bsTimer);
     document.getElementById('bs-run-btn').textContent = '▶ Run';
     return;
   }
   if(bsStepIdx >= bsSteps.length) bsReset();
   bsRunning = true;
+  toggleControls('binary', true);
   document.getElementById('bs-run-btn').textContent = '⏸ Pause';
   const run = async () => {
     if(!bsRunning || bsStepIdx >= bsSteps.length) {
       bsRunning = false;
+      toggleControls('binary', false);
       document.getElementById('bs-run-btn').textContent = '▶ Run';
       return;
     }
